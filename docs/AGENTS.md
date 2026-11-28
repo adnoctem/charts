@@ -132,8 +132,13 @@ Full rules: [Chart Design Principles](CONTRIBUTING.md#-chart-design-principles).
 - `.github/workflows/testing.yaml` runs on `charts/**` changes. Pre-commit and change detection start independently;
   `ct lint`, Artifact Hub `ah lint` (inside `charts/`) and `ct install` on kind run after change detection, without
   gating installation on lint results. Automatic release dispatch on a push to `main` requires every job to succeed.
-- `.github/workflows/release.yaml` runs only via that dispatch: chart-releaser publishes signed GitHub releases and
-  the Pages index from `config/cr-config.yaml`, then pushes packages to `oci://ghcr.io/adnoctem/charts`.
+- `.github/workflows/release.yaml` releases charts via that dispatch or an explicit manual `release_charts` selection:
+  chart-releaser publishes signed GitHub releases and the Pages index, then pushes packages to GHCR. Website-source
+  pushes only validate and publish Pages; matching PRs only validate. Manual runs default to website-only publication.
+- Edit website files under `config/pages/` on `main`. `make pages-build PAGES_SOURCE_DIR=<gh-pages checkout>` assembles
+  six publication files into an empty `PAGES_OUTPUT_DIR` (default `dist/pages`), preserving the index bytes and repository
+  ID. `make pages-test` tests its safeguards. Both need Python and `config/pages/requirements.txt`; `PYTHON` selects the
+  interpreter. Never merge `main` into `gh-pages`: it contains only publication output, no source charts or workflows.
 - `.github/workflows/superlint.yaml` runs Super-Linter with several validators intentionally disabled — YAML
   validation is off because Helm templates are not valid YAML, and JSON/YAML Prettier is off for the same reason.
 - Renovate (`.github/renovate.json`) bumps dependencies, GitHub Actions (pinned to digests) and pre-commit hooks;

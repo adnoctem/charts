@@ -100,6 +100,8 @@ clean-secrets  - Remove generated Cluster secrets
 tools-check    - Check if you have the required tools installed
 registry-login - Log in to the GHCR container registry
 lint           - Run CI linting tools ahead of time (requires tools not covered in 'tools-check')
+pages-build    - Validate and assemble Pages files from main plus an existing published index
+pages-test     - Test the Pages publication safeguards (requires Python and PyYAML)
 endef
 
 
@@ -118,6 +120,9 @@ VALUES ?=
 RELEASE_NAME ?= $(shell printf "%s-%s" $(CHART_NAME) test)
 HELM_ARGS ?=
 REGISTRY_USER ?=
+PYTHON ?= python3
+PAGES_SOURCE_DIR ?=
+PAGES_OUTPUT_DIR ?= $(OUT_DIR)/pages
 
 # ---------------------------
 # Custom functions
@@ -467,6 +472,26 @@ endif
 .PHONY: lint
 lint: markdownlint actionlint shellcheck shfmt chart-testing
 
+.PHONY: pages-build
+pages-build:
+ifeq ($(PRINT_HELP),y)
+	@echo 'make pages-build PAGES_SOURCE_DIR=<gh-pages checkout> [PAGES_OUTPUT_DIR=<empty directory>] [PYTHON=python3]'
+else
+	@test -n "$(PAGES_SOURCE_DIR)" || { echo 'PAGES_SOURCE_DIR must point to a gh-pages checkout'; exit 1; }
+	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) $(SCRIPT_DIR)/pages.py \
+		--repository "$(ROOT_DIR)" \
+		--published "$(PAGES_SOURCE_DIR)" \
+		--output "$(PAGES_OUTPUT_DIR)"
+endif
+
+.PHONY: pages-test
+pages-test:
+ifeq ($(PRINT_HELP),y)
+	@echo 'make pages-test [PYTHON=python3] (requires PyYAML from config/pages/requirements.txt)'
+else
+	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m unittest discover -s tests -p 'test_pages.py' -v
+endif
+
 .PHONY: chart-testing
 chart-testing:
 ifndef CHART
@@ -481,7 +506,7 @@ markdownlint:
 
 .PHONY: actionlint
 actionlint:
-	actionlint
+	actionlint -config-file $(CI_DIR)/linters/actionlint.yml
 
 .PHONY: gitleaks
 gitleaks:

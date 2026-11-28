@@ -622,7 +622,37 @@ PRs.
 - Any change to a chart requires a version bump following [SemVer](https://semver.org/) principles.
   See [Immutability](#immutability) and [Versioning](#versioning) below
 
-Once changes have been merged, the release job will automatically run to package and release changed charts.
+Once chart changes have been merged and all required tests pass, the release job will automatically run to package
+and release changed charts.
+
+### Repository website publication
+
+Edit the landing page, Pages settings and Artifact Hub metadata under `config/pages/` on `main`. The root `LICENSE`
+and `.gitignore` are shared with the publication branch. Do not merge `main` into `gh-pages` or maintain development
+sources there. The release workflow assembles an explicit six-file publication tree and replaces the branch's tracked
+files with that output. Chart-releaser remains responsible for `index.yaml`; website publication preserves its exact
+bytes and requires the Artifact Hub `repositoryID` to match the existing published metadata.
+
+Validation requires Python 3 and the dependency in `config/pages/requirements.txt`. Use a virtual environment for
+local installation. Given a separate checkout of `gh-pages`, run from the repository root:
+
+```shell
+make pages-test
+make pages-build \
+  PAGES_SOURCE_DIR=/path/to/gh-pages-checkout \
+  PAGES_OUTPUT_DIR=/path/to/empty-output-directory
+```
+
+`pages-build` only writes to an empty output directory; it never commits, pushes, changes the input checkout, or
+rebuilds the index from the source charts. `PYTHON` can select a virtual-environment interpreter. Tests cover the
+publication allowlist, historical metadata preservation, invalid indexes, repository identity and documentation links.
+
+The existing Release workflow validates matching pull requests and publishes website-source pushes to `main`.
+These events do not package charts or use signing credentials. A manual run defaults to website-only publication;
+select `release_charts` explicitly when a chart release is also intended. After a successful chart release, the website
+job checks out the latest index so it includes the newly released versions. All publishing runs share a queued
+concurrency group, and pushes never force-update `gh-pages`. A conflicting outside push fails publication instead of
+overwriting it. The workflow explicitly requests the Pages build, including on an otherwise unchanged rerun.
 
 ### Immutability
 
