@@ -1,0 +1,51 @@
+source-dir: ../..
+published-dir: ../../dist/published
+output-dir: ../../dist/pages
+
+site:
+  title: Ad Noctem Collective Helm Charts
+  description: Open-source Helm charts maintained by Ad Noctem Collective
+  base-url: https://adnoctem.github.io/charts/
+  repository:
+    url: https://github.com/adnoctem/charts/blob/main/
+    path: .
+  files:
+    - from: source
+      path: config/pages/README.md
+      to: index.html
+      render: markdown
+    - from: published
+      path: index.yaml
+      to: index.yaml
+    - from: source
+      path: LICENSE
+      to: LICENSE
+  plugins:
+    helm:
+      enabled: true
+      index:
+        from: published
+        path: index.yaml
+      repository-url: https://adnoctem.github.io/charts/
+      charts-dir: charts
+      readme: README.md
+      browse:
+        enabled: true
+        path: .
+        catalog: charts/index.html
+        missing-readme: fallback
+      downloads:
+        enabled: true
+        title: Published downloads
+        versions: 0
+        selection: all
+    artifacthub:
+      enabled: true
+      metadata:
+        from: source
+        path: config/pages/artifacthub-repo.yml
+      to: artifacthub-repo.yml
+      baseline:
+        from: published
+        path: artifacthub-repo.yml
+      bootstrap: false

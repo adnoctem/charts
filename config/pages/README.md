@@ -10,6 +10,7 @@ Packages are published to this Helm repository and `oci://ghcr.io/adnoctem/chart
 
 ## Find a chart
 
+- [Browse chart guides and downloads](charts/): rendered chart documentation and direct links to published packages.
 - [Chart overview](https://github.com/adnoctem/charts#-overview): the charts maintained in this repository,
   their chart and application versions, and default container images.
 - [Published releases](https://github.com/adnoctem/charts/releases): released packages and release notes.

@@ -1,6 +1,0 @@
-# Match Black's default so Super-Linter's two Python formatters agree.
-line-length = 88
-cache-dir = "/tmp/.ruff_cache"
-
-[lint]
-ignore = ["E203"]

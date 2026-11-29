@@ -52,7 +52,7 @@ Notes:
 - `install`/`upgrade`/`template` do not pass `--namespace`; the release lands in the active kubeconfig namespace.
 - `make gen` and `make all` need network access: `gen` runs `npx @bitnami/readme-generator-for-helm`, and `all`
   calls `prettier --write` directly, so `prettier` must be on `PATH` (pre-commit uses `bun x prettier` instead).
-- `tools-check` only verifies `helm carto kind npx cfssl cfssljson kubectl yq` (Mike Farah's yq v4). `make lint` additionally needs
+- `tools-check` only verifies `helm carto pager kind npx cfssl cfssljson kubectl yq` (Mike Farah's yq v4). `make lint` additionally needs
   `ct`, `markdownlint`, `actionlint`, `shellcheck` and `shfmt`. Pre-commit manages its own hook environments and
   only needs `pre-commit` and `bun` on `PATH` (for the local Prettier hook). `yq` is invoked whenever `CHART` is
   set, even though the computed `CHART_VERSION` is currently unused.
@@ -132,13 +132,16 @@ Full rules: [Chart Design Principles](CONTRIBUTING.md#-chart-design-principles).
 - `.github/workflows/testing.yaml` runs on `charts/**` changes. Pre-commit and change detection start independently;
   `ct lint`, Artifact Hub `ah lint` (inside `charts/`) and `ct install` on kind run after change detection, without
   gating installation on lint results. Automatic release dispatch on a push to `main` requires every job to succeed.
-- `.github/workflows/release.yaml` releases charts via that dispatch or an explicit manual `release_charts` selection:
-  chart-releaser publishes signed GitHub releases and the Pages index, then pushes packages to GHCR. Website-source
-  pushes only validate and publish Pages; matching PRs only validate. Manual runs default to website-only publication.
-- Edit website files under `config/pages/` on `main`. `make pages-build PAGES_SOURCE_DIR=<gh-pages checkout>` assembles
-  six publication files into an empty `PAGES_OUTPUT_DIR` (default `dist/pages`), preserving the index bytes and repository
-  ID. `make pages-test` tests its safeguards. Both need Python and `config/pages/requirements.txt`; `PYTHON` selects the
-  interpreter. Never merge `main` into `gh-pages`: it contains only publication output, no source charts or workflows.
+- `.github/workflows/release.yaml` releases charts via that dispatch or a manual run: chart-releaser publishes signed
+  GitHub releases and the Helm index, then pushes packages to GHCR. Website jobs do not gate chart releases.
+- `.github/workflows/pages.yaml` independently builds the website with GOpsKit's Pager and deploys a Pages artifact.
+  Matching PRs build without deployment privileges; source pushes to `main`, successful main releases and manual runs
+  publish. GitHub Pages must use the GitHub Actions source. Chart-releaser remains the only automated index writer.
+- Website configuration lives in `config/pages/pager.yaml` on `main`. `make pages-build` reads `dist/published` (a
+  separate `gh-pages` checkout), preserves index bytes and Artifact Hub identity, and writes `dist/pages`. Override
+  these paths with `PAGES_SOURCE_DIR` and `PAGES_OUTPUT_DIR`. Use `PAGES_ARGS=--force` to rebuild existing Pager output.
+  `make pages-validate` checks without output writes; `make pages-serve` provides live preview. Ensure GOpsKit's
+  `pager` precedes the system text pager on PATH. Never merge `main` into `gh-pages` or edit chart sources there.
 - `.github/workflows/superlint.yaml` runs Super-Linter with several validators intentionally disabled — YAML
   validation is off because Helm templates are not valid YAML, and JSON/YAML Prettier is off for the same reason.
 - Renovate (`.github/renovate.json`) bumps dependencies, GitHub Actions (pinned to digests) and pre-commit hooks;

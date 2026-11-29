@@ -1,40 +1,13 @@
 name: 'Release'
 
-# Testing dispatches chart releases after all required checks pass. Website-only
-# pushes and pull requests validate the Pages sources without releasing charts.
+# Dispatched only by Testing's own final `dispatch` job, which itself only runs once every required job in that
+# workflow has succeeded (see .github/workflows/testing.yaml). repository_dispatch can only be triggered by an
+# authenticated API call from an identity with write access to this repository - it has no attacker-controlled
+# trigger surface the way pull_request_target/workflow_run can, so this needs no dangerous-triggers suppression.
 on:
   workflow_dispatch:
-    inputs:
-      release_charts:
-        description: Also package and release charts (leave off to publish only the website)
-        type: boolean
-        default: false
   repository_dispatch:
     types: [release]
-  push:
-    branches: [main]
-    paths:
-      - config/pages/**
-      - scripts/pages.py
-      - scripts/__init__.py
-      - tests/test_pages.py
-      - .github/workflows/release.yaml
-      - .github/linters/actionlint.yml
-      - Makefile
-      - .gitignore
-      - LICENSE
-  pull_request:
-    branches: [main]
-    paths:
-      - config/pages/**
-      - scripts/pages.py
-      - scripts/__init__.py
-      - tests/test_pages.py
-      - .github/workflows/release.yaml
-      - .github/linters/actionlint.yml
-      - Makefile
-      - .gitignore
-      - LICENSE
 
 permissions: {}
 
@@ -43,50 +16,10 @@ defaults:
     shell: bash
 
 concurrency:
-  group: '${{ github.workflow }}@${{ github.event_name == ''pull_request'' && github.ref || ''publication'' }}'
-  cancel-in-progress: false
-  queue: max
+  group: '${{ github.workflow }}@${{ github.ref }}'
 
 jobs:
-  pages-check:
-    name: Validate Pages publication
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Checkout published index
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: gh-pages
-          path: dist/published
-          persist-credentials: false
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.14'
-
-      - name: Install Pages validation dependency
-        run: python -m pip install -r config/pages/requirements.txt
-
-      - name: Test and assemble publication
-        run: |
-          make pages-test
-          make pages-build \
-            PAGES_SOURCE_DIR=dist/published \
-            PAGES_OUTPUT_DIR=dist/pages
-
   release:
-    needs: [pages-check]
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      (github.event_name == 'repository_dispatch' ||
-      (github.event_name == 'workflow_dispatch' && inputs.release_charts))
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -163,83 +96,3 @@ jobs:
             fi
             helm push "${pkg}" "oci://ghcr.io/${GITHUB_REPOSITORY_OWNER}/charts"
           done
-
-  pages:
-    name: Publish repository website
-    needs: [pages-check, release]
-    if: >-
-      !cancelled() && github.ref == 'refs/heads/main' &&
-      github.event_name != 'pull_request' &&
-      needs.pages-check.result == 'success' &&
-      (needs.release.result == 'success' || needs.release.result == 'skipped')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pages: write
-    steps:
-      - name: Checkout current website source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: main
-          persist-credentials: false
-
-      - name: Checkout latest published index
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: gh-pages
-          path: dist/published
-          persist-credentials: false
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.14'
-
-      - name: Install Pages validation dependency
-        run: python -m pip install -r config/pages/requirements.txt
-
-      - name: Validate current source and preserve the latest index
-        run: |
-          make pages-test
-          make pages-build \
-            PAGES_SOURCE_DIR=dist/published \
-            PAGES_OUTPUT_DIR=dist/pages
-
-      - name: Commit publication files when changed
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          git -C dist/published rm -r --ignore-unmatch .
-          cp -a dist/pages/. dist/published/
-          git -C dist/published add --all
-          if ! git -C dist/published diff --cached --quiet; then
-            git -C dist/published config user.name 'github-actions[bot]'
-            git -C dist/published config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git -C dist/published commit -m 'docs(config): publish repository website from main'
-            gh auth setup-git
-            git -C dist/published push origin HEAD:gh-pages
-          fi
-
-      - name: Request and verify the Pages build
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh api \
-            --method POST \
-            "repos/$GITHUB_REPOSITORY/pages/builds"
-          expected_commit=$(git -C dist/published rev-parse HEAD)
-          for attempt in {1..60}; do
-            read -r status built_commit < <(gh api \
-              "repos/$GITHUB_REPOSITORY/pages/builds/latest" \
-              --jq '[.status, .commit] | @tsv')
-            if [[ "$built_commit" == "$expected_commit" ]]; then
-              case "$status" in
-                built) exit 0 ;;
-                errored) echo 'Pages build failed'; exit 1 ;;
-              esac
-            fi
-            echo "Waiting for Pages build ($attempt/60)"
-            sleep 5
-          done
-          echo 'Timed out waiting for the Pages build of the published commit'
-          exit 1

@@ -1,7 +1,0 @@
-paths:
-  .github/workflows/release.yaml:
-    ignore:
-      # GitHub supports queue: max, but actionlint v1.7.12 does not recognize it yet.
-      # Remove this narrow exception once actionlint supports the concurrency queue key.
-      # https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#concurrency
-      - '^unexpected key "queue" for "concurrency" section\.'

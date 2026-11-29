@@ -627,32 +627,43 @@ and release changed charts.
 
 ### Repository website publication
 
-Edit the landing page, Pages settings and Artifact Hub metadata under `config/pages/` on `main`. The root `LICENSE`
-and `.gitignore` are shared with the publication branch. Do not merge `main` into `gh-pages` or maintain development
-sources there. The release workflow assembles an explicit six-file publication tree and replaces the branch's tracked
-files with that output. Chart-releaser remains responsible for `index.yaml`; website publication preserves its exact
-bytes and requires the Artifact Hub `repositoryID` to match the existing published metadata.
+Edit the landing page, [Pager configuration](../config/pages/pager.yaml) and Artifact Hub metadata under `config/pages/`
+on `main`. Chart pages render the existing `charts/<name>/README.md`; generated downloads use the published Helm index.
+These READMEs describe current source, which can be ahead of published versions. Download versions come exclusively
+from the index. Do not edit generated HTML or merge `main` into `gh-pages`.
 
-Validation requires Python 3 and the dependency in `config/pages/requirements.txt`. Use a virtual environment for
-local installation. Given a separate checkout of `gh-pages`, run from the repository root:
+Install GOpsKit's `pager` executable on PATH, preferably in `~/.local/bin` alongside Carto. Some systems already provide
+`/usr/bin/pager` for displaying text: ensure GOpsKit's binary takes precedence. Make does not install it automatically.
+The Pages workflow's GOpsKit version pin identifies the required release once the Pager integration is finalized.
+
+Given a separate checkout of `gh-pages` at `dist/published`, run from the repository root:
 
 ```shell
-make pages-test
-make pages-build \
-  PAGES_SOURCE_DIR=/path/to/gh-pages-checkout \
-  PAGES_OUTPUT_DIR=/path/to/empty-output-directory
+make pages-validate
+make pages-build
+make pages-serve
 ```
 
-`pages-build` only writes to an empty output directory; it never commits, pushes, changes the input checkout, or
-rebuilds the index from the source charts. `PYTHON` can select a virtual-environment interpreter. Tests cover the
-publication allowlist, historical metadata preservation, invalid indexes, repository identity and documentation links.
+Use `PAGES_SOURCE_DIR=/path/to/gh-pages-checkout` to select another published input and
+`PAGES_OUTPUT_DIR=/path/to/output` for build output. The default output is `dist/pages`; rebuilding an existing Pager
+output requires `make pages-build PAGES_ARGS=--force`. Additional CLI options can be passed through `PAGES_ARGS`,
+for example `make pages-serve PAGES_ARGS="--port 8081"`. Preview watches content, templates and configuration, reloads
+the browser after successful rebuilds, and retains the previous valid preview when a change fails validation.
 
-The existing Release workflow validates matching pull requests and publishes website-source pushes to `main`.
-These events do not package charts or use signing credentials. A manual run defaults to website-only publication;
-select `release_charts` explicitly when a chart release is also intended. After a successful chart release, the website
-job checks out the latest index so it includes the newly released versions. All publishing runs share a queued
-concurrency group, and pushes never force-update `gh-pages`. A conflicting outside push fails publication instead of
-overwriting it. The workflow explicitly requests the Pages build, including on an otherwise unchanged rerun.
+The optional Helm plugin renders a catalog at `charts/` and chart pages such as `linkwarden/`. Its `browse.enabled`
+switch controls page generation; `downloads.enabled` independently controls the appended package links. Download
+selection, version count and templates are configurable. The Artifact Hub plugin validates metadata and requires the
+repository ID to match the previous publication. Neither plugin rewrites the original index or chart sources.
+
+The separate [Pages workflow](../.github/workflows/pages.yaml) builds matching pull requests with read-only access.
+Website-source pushes to `main`, successful main releases and manual Pages runs deploy the built artifact. It never
+commits or pushes to `gh-pages`, accesses chart signing credentials, or gates chart releases. Deployments serialize and
+use current source and published index snapshots. If publication fails, rerun Pages; the previous site stays available.
+
+Before the first deployment, set the repository's **Settings → Pages → Build and deployment → Source** to
+**GitHub Actions**, and pin a GOpsKit release containing Pager in `pages.yaml`. This hosting change preserves the public
+URL. The `gh-pages` branch remains Chart Releaser's index store; GitHub serves the uploaded artifact instead of that
+branch's old landing files. Chart-release and Pages manual runs have separate purposes.
 
 ### Immutability
 

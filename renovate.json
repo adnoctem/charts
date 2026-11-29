@@ -20,7 +20,9 @@
     },
     {
       "customType": "regex",
-      "managerFilePatterns": ["/^\\.github/workflows/development\\.yaml$/"],
+      "managerFilePatterns": [
+        "/^\\.github/workflows/(development|pages)\\.yaml$/"
+      ],
       "matchStrings": ["GOPSKIT_VERSION:\\s*(?<currentValue>v[^\\s]+)"],
       "depNameTemplate": "adnoctem/gopskit",
       "datasourceTemplate": "github-releases"

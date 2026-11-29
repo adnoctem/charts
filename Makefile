@@ -54,6 +54,7 @@ SCRIPT_DIR := $(ROOT_DIR)/scripts
 CONFIG_DIR := $(ROOT_DIR)/config
 CONFIG_SSL_DIR := $(CONFIG_DIR)/ssl
 CONFIG_K8S_DIR := $(CONFIG_DIR)/k8s
+CONFIG_PAGES_DIR := $(CONFIG_DIR)/pages
 SECRETS_DIR := $(ROOT_DIR)/secrets
 CI_DIR := $(ROOT_DIR)/.github
 ALL_CHARTS := $(sort $(dir $(wildcard charts/*/)))
@@ -70,6 +71,7 @@ DATE := $(shell date '+%d.%m.%y-%T')
 kubectl := kubectl
 helm := helm
 carto := carto
+pager := pager
 kind := kind
 npx := npx
 cfssl := cfssl
@@ -101,7 +103,8 @@ tools-check    - Check if you have the required tools installed
 registry-login - Log in to the GHCR container registry
 lint           - Run CI linting tools ahead of time (requires tools not covered in 'tools-check')
 pages-build    - Validate and assemble Pages files from main plus an existing published index
-pages-test     - Test the Pages publication safeguards (requires Python and PyYAML)
+pages-validate - Validate the website without writing the output directory
+pages-serve    - Preview the website with live reload
 endef
 
 
@@ -120,9 +123,9 @@ VALUES ?=
 RELEASE_NAME ?= $(shell printf "%s-%s" $(CHART_NAME) test)
 HELM_ARGS ?=
 REGISTRY_USER ?=
-PYTHON ?= python3
-PAGES_SOURCE_DIR ?=
+PAGES_SOURCE_DIR ?= $(OUT_DIR)/published
 PAGES_OUTPUT_DIR ?= $(OUT_DIR)/pages
+PAGES_ARGS ?=
 
 # ---------------------------
 # Custom functions
@@ -414,6 +417,10 @@ clean-secrets:
 .PHONY: tools-check
 tools-check:
 	$(foreach exe,$(EXECUTABLES), $(if $(shell command -v $(exe) 2> /dev/null), $(info Found $(exe)), $(info Please install $(exe))))
+	@case "$$($(pager) --version 2>/dev/null)" in \
+		"GOpsKit pager "*) echo 'Found GOpsKit pager' ;; \
+		*) echo 'Please install GOpsKit pager on PATH before the system text pager' ;; \
+	esac
 
 # ---------------------------
 #   Dependencies
@@ -475,21 +482,36 @@ lint: markdownlint actionlint shellcheck shfmt chart-testing
 .PHONY: pages-build
 pages-build:
 ifeq ($(PRINT_HELP),y)
-	@echo 'make pages-build PAGES_SOURCE_DIR=<gh-pages checkout> [PAGES_OUTPUT_DIR=<empty directory>] [PYTHON=python3]'
+	@echo 'make pages-build [PAGES_SOURCE_DIR=<gh-pages checkout>] [PAGES_OUTPUT_DIR=<output directory>] [PAGES_ARGS=--force]'
 else
-	@test -n "$(PAGES_SOURCE_DIR)" || { echo 'PAGES_SOURCE_DIR must point to a gh-pages checkout'; exit 1; }
-	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) $(SCRIPT_DIR)/pages.py \
-		--repository "$(ROOT_DIR)" \
-		--published "$(PAGES_SOURCE_DIR)" \
-		--output "$(PAGES_OUTPUT_DIR)"
+	$(pager) build \
+		--config "$(CONFIG_PAGES_DIR)/pager.yaml" \
+		--source-dir "$(ROOT_DIR)" \
+		--published-dir "$(PAGES_SOURCE_DIR)" \
+		--output-dir "$(PAGES_OUTPUT_DIR)" $(PAGES_ARGS)
 endif
 
-.PHONY: pages-test
-pages-test:
+.PHONY: pages-validate
+pages-validate:
 ifeq ($(PRINT_HELP),y)
-	@echo 'make pages-test [PYTHON=python3] (requires PyYAML from config/pages/requirements.txt)'
+	@echo 'make pages-validate [PAGES_SOURCE_DIR=<gh-pages checkout>] [PAGES_ARGS=<pager flags>]'
 else
-	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) -m unittest discover -s tests -p 'test_pages.py' -v
+	$(pager) validate \
+		--config "$(CONFIG_PAGES_DIR)/pager.yaml" \
+		--source-dir "$(ROOT_DIR)" \
+		--published-dir "$(PAGES_SOURCE_DIR)" \
+		--output-dir "$(PAGES_OUTPUT_DIR)" $(PAGES_ARGS)
+endif
+
+.PHONY: pages-serve
+pages-serve:
+ifeq ($(PRINT_HELP),y)
+	@echo 'make pages-serve [PAGES_SOURCE_DIR=<gh-pages checkout>] [PAGES_ARGS=<pager flags>]'
+else
+	$(pager) serve \
+		--config "$(CONFIG_PAGES_DIR)/pager.yaml" \
+		--source-dir "$(ROOT_DIR)" \
+		--published-dir "$(PAGES_SOURCE_DIR)" $(PAGES_ARGS)
 endif
 
 .PHONY: chart-testing
@@ -506,7 +528,7 @@ markdownlint:
 
 .PHONY: actionlint
 actionlint:
-	actionlint -config-file $(CI_DIR)/linters/actionlint.yml
+	actionlint
 
 .PHONY: gitleaks
 gitleaks:

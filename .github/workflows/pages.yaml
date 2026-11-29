@@ -1,0 +1,116 @@
+name: Pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - config/pages/**
+      - charts/**/README.md
+      - charts/**/Chart.yaml
+      - .github/workflows/pages.yaml
+      - Makefile
+      - LICENSE
+  pull_request:
+    branches: [main]
+    paths:
+      - config/pages/**
+      - charts/**/README.md
+      - charts/**/Chart.yaml
+      - .github/workflows/pages.yaml
+      - Makefile
+      - LICENSE
+  # Only successful main releases qualify below. We check out trusted main,
+  # never the triggering run's head or artifacts; PR builds have read-only access.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [Release]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+# Serialize complete publications, including their input checkouts, so an older
+# build cannot deploy after a newer one. Release has its own independent group.
+concurrency:
+  group: "Pages@${{ github.event_name == 'pull_request' && github.ref || 'publication' }}"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: >-
+      (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.id == github.repository_id))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout website source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+          persist-credentials: false
+
+      - name: Checkout published chart index
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: gh-pages
+          path: dist/published
+          persist-credentials: false
+
+      - name: Set up Pager
+        working-directory: ${{ runner.temp }}
+        env:
+          # Pin the first GOpsKit release containing pager before enabling CI.
+          GOPSKIT_VERSION: ""
+        run: |
+          : "${GOPSKIT_VERSION:?Pin a GOpsKit release containing pager before publishing}"
+          mkdir -p pager
+          base="https://github.com/adnoctem/gopskit/releases/download/$GOPSKIT_VERSION"
+          curl -fL \
+            --retry 3 \
+            --output pager_linux_amd64.tar.gz \
+            "$base/pager_linux_amd64.tar.gz"
+          curl -fL \
+            --retry 3 \
+            --output CHECKSUMS_SHA256.txt \
+            "$base/CHECKSUMS_SHA256.txt"
+          sha256sum \
+            --check \
+            --ignore-missing CHECKSUMS_SHA256.txt
+          tar -xzf pager_linux_amd64.tar.gz -C pager pager_amd64
+          install -m 0755 pager/pager_amd64 pager/pager
+
+      - name: Build and validate website
+        run: |
+          make pages-build \
+            pager="$RUNNER_TEMP/pager/pager"
+
+      - name: Upload website
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist/pages
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
