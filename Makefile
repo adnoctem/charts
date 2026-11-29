@@ -482,7 +482,7 @@ lint: markdownlint actionlint shellcheck shfmt chart-testing
 .PHONY: pages-build
 pages-build:
 ifeq ($(PRINT_HELP),y)
-	@echo 'make pages-build [PAGES_SOURCE_DIR=<gh-pages checkout>] [PAGES_OUTPUT_DIR=<output directory>] [PAGES_ARGS=--force]'
+	@echo 'make pages-build [PAGES_SOURCE_DIR=<chart-index checkout>] [PAGES_OUTPUT_DIR=<output directory>] [PAGES_ARGS=--force]'
 else
 	$(pager) build \
 		--config "$(CONFIG_PAGES_DIR)/pager.yaml" \
@@ -494,7 +494,7 @@ endif
 .PHONY: pages-validate
 pages-validate:
 ifeq ($(PRINT_HELP),y)
-	@echo 'make pages-validate [PAGES_SOURCE_DIR=<gh-pages checkout>] [PAGES_ARGS=<pager flags>]'
+	@echo 'make pages-validate [PAGES_SOURCE_DIR=<chart-index checkout>] [PAGES_ARGS=<pager flags>]'
 else
 	$(pager) validate \
 		--config "$(CONFIG_PAGES_DIR)/pager.yaml" \
@@ -506,7 +506,7 @@ endif
 .PHONY: pages-serve
 pages-serve:
 ifeq ($(PRINT_HELP),y)
-	@echo 'make pages-serve [PAGES_SOURCE_DIR=<gh-pages checkout>] [PAGES_ARGS=<pager flags>]'
+	@echo 'make pages-serve [PAGES_SOURCE_DIR=<chart-index checkout>] [PAGES_ARGS=<pager flags>]'
 else
 	$(pager) serve \
 		--config "$(CONFIG_PAGES_DIR)/pager.yaml" \
