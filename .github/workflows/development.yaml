@@ -45,7 +45,7 @@ jobs:
 
       - name: Set up Carto
         env:
-          GOPSKIT_VERSION: v1.4.1
+          GOPSKIT_VERSION: v1.5.0
         run: |
           mkdir -p "$RUNNER_TEMP/carto"
           cd "$RUNNER_TEMP/carto"
