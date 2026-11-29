@@ -31,6 +31,9 @@ data:
     {{- if .Values.ntfy.firebaseKeyFile }}
     firebase-key-file: {{ .Values.ntfy.firebaseKeyFile }}
     {{- end }}
+    {{- if .Values.ntfy.experimentalFirebaseLimit }}
+    experimental-firebase-limit: {{ .Values.ntfy.experimentalFirebaseLimit | quote }}
+    {{- end }}
     {{- if .Values.ntfy.behindProxy }}
     behind-proxy: {{ .Values.ntfy.behindProxy }}
     {{- end }}

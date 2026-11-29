@@ -43,6 +43,23 @@ Parameters.
 
 ## Upgrading
 
+### To 0.10.0 (ntfy 2.38.2 -> 2.38.3)
+
+[ntfy 2.38.3](https://github.com/binwiederhier/ntfy/releases/tag/v2.38.3) fixes web-push requests escaping the
+push-service allow-list. Endpoints are checked against the parsed URL hostname, including when sending to existing
+subscriptions; disallowed stored endpoints are removed when delivery is attempted. Web-push requests no longer
+follow redirects. This is a breaking chart release for clients relying on previously accepted invalid endpoints or
+redirects. Use endpoints issued by supported push services and renew affected browser subscriptions.
+
+No existing Helm values are renamed or removed. The new `ntfy.experimentalFirebaseLimit` is disabled by default.
+When Firebase credentials are configured, set it to `"defaults"` or a comma-separated string such as
+`"visitor-burst=5,visitor-refill=1m,topic-burst=10,topic-refill=6m"` to limit Firebase delivery for visitors without a
+paid tier. Messages exceeding those limits are still published but are not sent to Firebase. Upstream describes this
+as a temporary workaround for Firebase's topic fanout limits and plans to remove the option in a future release.
+
+Back up persistent data before upgrading. An image rollback restores the security weaknesses fixed here.
+Installations older than chart 0.8.0 must first follow its data-path migration guidance below.
+
 ### To 0.9.0 (ntfy 2.38.1 -> 2.38.2)
 
 [ntfy 2.38.2](https://github.com/binwiederhier/ntfy/releases/tag/v2.38.2) fixes SMTP memory exhaustion,
@@ -220,7 +237,7 @@ clustering is not functional in 2.29.0; setting `experimental-cluster-listen` pr
 | ------------------- | ------------------------------------------------------------------- | -------------------- |
 | `image.registry`    | The Docker registry to pull the image from                          | `docker.io`          |
 | `image.repository`  | The registry repository to pull the image from                      | `binwiederhier/ntfy` |
-| `image.tag`         | The image tag to pull                                               | `v2.38.2`            |
+| `image.tag`         | The image tag to pull                                               | `v2.38.3`            |
 | `image.digest`      | The image digest to pull                                            | `""`                 |
 | `image.pullPolicy`  | The Kubernetes image pull policy                                    | `IfNotPresent`       |
 | `image.pullSecrets` | A list of secrets to use for pulling images from private registries | `[]`                 |
@@ -250,6 +267,7 @@ clustering is not functional in 2.29.0; setting `experimental-cluster-listen` pr
 | `ntfy.keyFile`                               | The path to a certificate key file (e.g. "/var/lib/ntfy/tls.key")                                       | `""`            |
 | `ntfy.certFile`                              | The path to a certificate file (e.g. "/var/lib/ntfy/tls.crt")                                           | `""`            |
 | `ntfy.firebaseKeyFile`                       | The path to a Firebase key file (e.g. "/var/lib/ntfy/key.json")                                         | `""`            |
+| `ntfy.experimentalFirebaseLimit`             | Temporary Firebase delivery limits ("defaults" or a custom limit string); empty disables limits         | `""`            |
 | `ntfy.behindProxy`                           | Whether or not ntfy is hosted behind a proxy                                                            | `false`         |
 | `ntfy.proxyForwardedHeader`                  | The header used to identify visitors when ntfy.behindProxy is set (e.g. "X-Forwarded-For")              | `""`            |
 | `ntfy.proxyTrustedHosts`                     | A comma-separated list of IP addresses, hostnames or CIDRs to remove from the forwarded                 | `""`            |

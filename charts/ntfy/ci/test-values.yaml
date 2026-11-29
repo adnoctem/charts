@@ -8,6 +8,8 @@ ntfy:
   enableSignup: false
   enableLogin: true
   enableReservations: false
+  # Exercise parsing without Firebase credentials or external delivery.
+  experimentalFirebaseLimit: "visitor-burst=5,visitor-refill=1m,topic-burst=10,topic-refill=6m"
   globalTopicLimit: 15000
   data:
     rootPath: /var/lib/ntfy

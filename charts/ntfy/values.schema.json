@@ -18,7 +18,7 @@
         "tag": {
           "type": "string",
           "description": "The image tag to pull",
-          "default": "v2.38.2"
+          "default": "v2.38.3"
         },
         "digest": {
           "type": "string",
@@ -94,6 +94,11 @@
         "firebaseKeyFile": {
           "type": "string",
           "description": "The path to a Firebase key file (e.g. \"/var/lib/ntfy/key.json\")",
+          "default": "\"\""
+        },
+        "experimentalFirebaseLimit": {
+          "type": "string",
+          "description": "Temporary Firebase delivery limits (\"defaults\" or a custom limit string); empty disables limits",
           "default": "\"\""
         },
         "behindProxy": {

@@ -19,7 +19,7 @@
 image:
   registry: docker.io
   repository: binwiederhier/ntfy
-  tag: v2.38.2
+  tag: v2.38.3
   digest: ""
   ## Specify a imagePullPolicy
   ## Defaults to 'Always' if image tag is 'latest', else set to 'IfNotPresent'
@@ -91,6 +91,13 @@ ntfy:
   ## @param ntfy.firebaseKeyFile [string] The path to a Firebase key file (e.g. "/var/lib/ntfy/key.json")
   ##
   firebaseKeyFile: ""
+
+  ## @param ntfy.experimentalFirebaseLimit [string] Temporary Firebase delivery limits ("defaults" or a custom limit string); empty disables limits
+  ## Custom strings accept comma-separated visitor-burst, visitor-refill, topic-burst and topic-refill settings.
+  ## Applies to visitors without a paid tier. Messages over the limit are still published but not sent to Firebase.
+  ## Upstream marks this option as temporary and plans to remove it in a future release.
+  ##
+  experimentalFirebaseLimit: ""
 
   ## @param ntfy.behindProxy [default: false] Whether or not ntfy is hosted behind a proxy
   ##
