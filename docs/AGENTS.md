@@ -140,8 +140,8 @@ Full rules: [Chart Design Principles](CONTRIBUTING.md#-chart-design-principles).
 - Website configuration lives in `config/pages/pager.yaml` on `main`. `make pages-build` reads `dist/published` (a
   separate `gh-pages` checkout), preserves index bytes and Artifact Hub identity, and writes `dist/pages`. Override
   these paths with `PAGES_SOURCE_DIR` and `PAGES_OUTPUT_DIR`. Use `PAGES_ARGS=--force` to rebuild existing Pager output.
-  `make pages-validate` checks without output writes; `make pages-serve` provides live preview. Ensure GOpsKit's
-  `pager` precedes the system text pager on PATH. Never merge `main` into `gh-pages` or edit chart sources there.
+  `make pages-validate` checks without output writes; `make pages-serve` provides live preview. Use GOpsKit v1.5.0 or newer,
+  with its `pager` preceding the system text pager on PATH. Never merge `main` into `gh-pages` or edit chart sources there.
 - `.github/workflows/superlint.yaml` runs Super-Linter with several validators intentionally disabled — YAML
   validation is off because Helm templates are not valid YAML, and JSON/YAML Prettier is off for the same reason.
 - Renovate (`.github/renovate.json`) bumps dependencies, GitHub Actions (pinned to digests) and pre-commit hooks;

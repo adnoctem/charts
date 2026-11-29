@@ -632,9 +632,10 @@ on `main`. Chart pages render the existing `charts/<name>/README.md`; generated 
 These READMEs describe current source, which can be ahead of published versions. Download versions come exclusively
 from the index. Do not edit generated HTML or merge `main` into `gh-pages`.
 
-Install GOpsKit's `pager` executable on PATH, preferably in `~/.local/bin` alongside Carto. Some systems already provide
-`/usr/bin/pager` for displaying text: ensure GOpsKit's binary takes precedence. Make does not install it automatically.
-The Pages workflow's GOpsKit version pin identifies the required release once the Pager integration is finalized.
+Install `pager` from GOpsKit v1.5.0 or newer on PATH, preferably in `~/.local/bin` alongside Carto. Some systems already
+provide `/usr/bin/pager` for displaying text: ensure GOpsKit's binary takes precedence. Make does not install it automatically.
+The [GOpsKit release assets](https://github.com/adnoctem/gopskit/releases) include Pager tarballs for Linux amd64/arm64
+and SHA-256 checksums. The Pages workflow installs a pinned release and verifies its checksum before running it.
 
 Given a separate checkout of `gh-pages` at `dist/published`, run from the repository root:
 
@@ -661,8 +662,8 @@ commits or pushes to `gh-pages`, accesses chart signing credentials, or gates ch
 use current source and published index snapshots. If publication fails, rerun Pages; the previous site stays available.
 
 Before the first deployment, set the repository's **Settings → Pages → Build and deployment → Source** to
-**GitHub Actions**, and pin a GOpsKit release containing Pager in `pages.yaml`. This hosting change preserves the public
-URL. The `gh-pages` branch remains Chart Releaser's index store; GitHub serves the uploaded artifact instead of that
+**GitHub Actions**. This hosting change preserves the public URL. The `gh-pages` branch remains Chart Releaser's index
+store; GitHub serves the uploaded artifact instead of that
 branch's old landing files. Chart-release and Pages manual runs have separate purposes.
 
 ### Immutability

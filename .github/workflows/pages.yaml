@@ -68,10 +68,8 @@ jobs:
       - name: Set up Pager
         working-directory: ${{ runner.temp }}
         env:
-          # Pin the first GOpsKit release containing pager before enabling CI.
-          GOPSKIT_VERSION: ""
+          GOPSKIT_VERSION: v1.5.0
         run: |
-          : "${GOPSKIT_VERSION:?Pin a GOpsKit release containing pager before publishing}"
           mkdir -p pager
           base="https://github.com/adnoctem/gopskit/releases/download/$GOPSKIT_VERSION"
           curl -fL \
