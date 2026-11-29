@@ -27,7 +27,7 @@ The application version describes the bundled application release; it does not s
 Replace the placeholders with your release name, chart name, published chart version and namespace.
 
 ```shell
-helm repo add adnoctem https://adnoctem.github.io/charts
+helm repo add adnoctem https://charts.adnoctem.co
 helm repo update adnoctem
 helm search repo adnoctem --versions
 helm install <RELEASE_NAME> adnoctem/<CHART_NAME> --version <CHART_VERSION> \

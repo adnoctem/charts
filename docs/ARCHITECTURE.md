@@ -95,6 +95,10 @@ metadata with the latest `gh-pages/index.yaml`. Pager's optional Helm plugin ren
 chart pages with published download links; its Artifact Hub plugin protects the repository identity. The index is
 copied byte-for-byte, preserving historical versions, digests and signing metadata.
 
+The canonical website and Helm repository URL is `https://charts.adnoctem.co/`. Pager renders at the domain root;
+chart pages such as `/linkwarden/` and the `/charts/` catalog are relative to that root. GitHub Pages redirects the
+former `https://adnoctem.github.io/charts/` project URL to the custom domain.
+
 Website-source pushes and successful main releases publish the site; matching pull requests only build and validate.
 Pages can also be run manually without releasing charts. Publication runs serialize independently of chart releases
 and read current `main` and `gh-pages` when they start. A failed Pages run leaves the previous deployed site available

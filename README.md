@@ -48,7 +48,7 @@ Choose a chart and an explicit **chart version** from the overview and published
 below with your release name, chart name, chart version and namespace.
 
 ```shell
-helm repo add adnoctem https://adnoctem.github.io/charts
+helm repo add adnoctem https://charts.adnoctem.co
 helm repo update adnoctem
 helm install <RELEASE_NAME> adnoctem/<CHART_NAME> --version <CHART_VERSION> \
   --namespace <NAMESPACE> --create-namespace
@@ -199,7 +199,7 @@ This project is owned and maintained by [Ad Noctem Collective][gh_org]. Refer to
 [doc_security]: docs/SECURITY.md
 [doc_conduct]: docs/CODE_OF_CONDUCT.md
 [doc_todo]: docs/TODO.md
-[helm_repo]: https://adnoctem.github.io/charts
+[helm_repo]: https://charts.adnoctem.co
 [artifacthub_repo]: https://artifacthub.io/packages/search?repo=adnoctem&sort=relevance
 [gh_org]: https://github.com/adnoctem
 [gh_repo_releases]: https://github.com/adnoctem/charts/releases

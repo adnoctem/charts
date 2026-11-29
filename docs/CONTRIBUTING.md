@@ -661,10 +661,28 @@ Website-source pushes to `main`, successful main releases and manual Pages runs 
 commits or pushes to `gh-pages`, accesses chart signing credentials, or gates chart releases. Deployments serialize and
 use current source and published index snapshots. If publication fails, rerun Pages; the previous site stays available.
 
-Before the first deployment, set the repository's **Settings → Pages → Build and deployment → Source** to
-**GitHub Actions**. This hosting change preserves the public URL. The `gh-pages` branch remains Chart Releaser's index
-store; GitHub serves the uploaded artifact instead of that
-branch's old landing files. Chart-release and Pages manual runs have separate purposes.
+The repository's **Settings → Pages → Build and deployment → Source** must remain **GitHub Actions**. The `gh-pages`
+branch remains Chart Releaser's index store; GitHub serves the uploaded artifact instead of that branch's old landing
+files. Chart-release and Pages manual runs have separate purposes.
+
+The canonical site and Helm repository is `https://charts.adnoctem.co/`. In Pages settings, the custom domain is
+`charts.adnoctem.co` with **Enforce HTTPS** enabled. DNS routes `charts.adnoctem.co` through a `CNAME` record to
+`adnoctem.github.io` (without a repository path). The `_github-pages-challenge-adnoctem.adnoctem.co` TXT record maintains
+the organization's Pages verification for the apex domain and its immediate subdomains; retain the record. Pages
+verification is separate from DNS routing and the organization's profile verification. See GitHub's
+[domain verification guide](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages).
+
+Pager's `site.base-url` and the Helm plugin's `repository-url` both use `https://charts.adnoctem.co/`, with no `/charts/`
+project prefix. Chart pages therefore live at paths such as `/linkwarden/`, while `/charts/` is the chart catalog.
+Changing the domain requires updating those settings and rebuilding the site; setting the domain in GitHub alone
+does not rewrite generated links. `make pages-serve` also previews at `/` with this configuration. The former
+`https://adnoctem.github.io/charts/` URL redirects to the custom domain, including chart and index paths.
+
+No `CNAME` file is needed in the publication artifact: custom Actions deployments use the repository's Pages setting
+and ignore that file. See GitHub's
+[custom-domain guide](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site).
+After changing the domain, validate and build with Pager, deploy through Pages, and check HTTPS, the catalog and a
+chart page, direct package downloads, the old project URL's redirects, and byte-identical index/Artifact Hub metadata.
 
 ### Immutability
 

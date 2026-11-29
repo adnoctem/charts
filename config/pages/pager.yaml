@@ -5,7 +5,7 @@ output-dir: ../../dist/pages
 site:
   title: Ad Noctem Collective Helm Charts
   description: Open-source Helm charts maintained by Ad Noctem Collective
-  base-url: https://adnoctem.github.io/charts/
+  base-url: https://charts.adnoctem.co/
   repository:
     url: https://github.com/adnoctem/charts/blob/main/
     path: .
@@ -26,7 +26,7 @@ site:
       index:
         from: published
         path: index.yaml
-      repository-url: https://adnoctem.github.io/charts/
+      repository-url: https://charts.adnoctem.co/
       charts-dir: charts
       readme: README.md
       browse:
