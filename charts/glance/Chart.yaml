@@ -3,7 +3,7 @@
 
 apiVersion: v2
 # renovate: image=glanceapp/glance
-appVersion: v0.8.8
+appVersion: v0.8.9
 kubeVersion: ">=1.26.0-0"
 name: glance
 version: 0.2.1
