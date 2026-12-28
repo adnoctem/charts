@@ -120,7 +120,7 @@ jobs:
 
       - name: Set up Artifact Hub CLI
         env:
-          AH_VERSION: v1.24.0
+          AH_VERSION: v1.26.0
         run: |
           install_dir=$(mktemp -d "$RUNNER_TEMP/ah.XXXXXX")
           cd "$install_dir"
